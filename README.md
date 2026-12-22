@@ -6,6 +6,8 @@ Evaluation correctness and reward validation belong here, including checks for s
 
 The Rust producer takes repaired customer/count rows and uses a seed to build a baseline, swapped counts, a duplicate replacing a zero-count customer, a missing zero-count customer, and a valid row permutation. It emits only fixture IDs and rows. The Python checker counts completed orders directly from the original inputs and compares complete pairs with multiplicity. Its answer key and grader findings are separate from the Rust output.
 
+The SQL diagnostic accepts at most 1,024 input rows to bound the work of choosing a seeded swap.
+
 Each seed exposes the same six disagreements:
 
 | Grader | False accepts | False rejects |
