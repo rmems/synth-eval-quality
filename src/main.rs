@@ -62,16 +62,16 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 fn run_sql(seed: u64) -> Result<(), Box<dyn Error>> {
     let mut rows = Vec::new();
-    for line in io::stdin().lock().lines() {
-        if rows.len() == SQL_ROW_LIMIT {
-            return Err(format!("SQL diagnostics support at most {SQL_ROW_LIMIT} rows").into());
-        }
+    for line in io::stdin().lock().lines().take(SQL_ROW_LIMIT + 1) {
         let line = line?;
         let (customer, count) = line.split_once('\t').ok_or("expected two TSV columns")?;
         rows.push(Row {
             customer: customer.parse()?,
             count: count.parse()?,
         });
+    }
+    if rows.len() > SQL_ROW_LIMIT {
+        return Err(format!("SQL diagnostics support at most {SQL_ROW_LIMIT} rows").into());
     }
     rows.sort_by_key(|row| row.customer);
     if rows
