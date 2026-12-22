@@ -12,27 +12,21 @@ CATALOG_PATH = "tests/fixtures/code-repair"
 RECORD_ID = "pfr-7d4f596598e144d5da999d58015279b84e3889dad99028b611407f4fee20adff-20260908-00002"
 
 
-def check(factory, injector):
+def verify_checkout(factory):
     git = ["git", "-C", factory]
     revision = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
     dirty = subprocess.check_output([*git, "status", "--porcelain"])
     if revision != FACTORY_REVISION or dirty:
         raise ValueError(f"expected a clean Factory checkout at {FACTORY_REVISION}")
 
+
+def check(factory, injector):
+    verify_checkout(factory)
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(factory))
     from pipelines.code_repair import views, vocabulary
 
     record = generate_record(factory)
-
-    result = record["result"]
-    if (
-        vocabulary.REASON_REPAIR_PASSES_ALL not in result["reason_codes"]
-        or record["provenance"]["split_lineage"]["split"] != "train"
-    ):
-        raise ValueError(
-            "expected a verified record from the fixture catalog's train split"
-        )
 
     clean = views.sft_row(record)
     clean_findings = views.view_findings(record, clean)
@@ -55,7 +49,7 @@ def check(factory, injector):
 
 
 def generate_record(factory):
-    from pipelines.code_repair import generate
+    from pipelines.code_repair import generate, vocabulary
     from pipelines.oracle_grounded import distill_contract
 
     with tempfile.TemporaryDirectory(prefix="curate-v1-") as tmp:
@@ -66,6 +60,14 @@ def generate_record(factory):
         generate.run(request)
         records = distill_contract.read_jsonl(run / generate.CANDIDATES_FILENAME)
         (record,) = [record for _, record in records if record["id"] == RECORD_ID]
+        result = record["result"]
+        if (
+            vocabulary.REASON_REPAIR_PASSES_ALL not in result["reason_codes"]
+            or record["provenance"]["split_lineage"]["split"] != "train"
+        ):
+            raise ValueError(
+                "expected a verified record from the fixture catalog's train split"
+            )
         return record
 
 
