@@ -17,7 +17,7 @@ Each seed exposes the same six disagreements:
 | Order sensitive | None | Valid permutation |
 | Complete pairs with multiplicity | None | None |
 
-Run from this repository with Cargo, Git, and Python 3.10 or later. The source checkout needs commit a366acd943e77d300cd65933979362fa67f232a1 from synth-data-engineering PR #1. The checker reads that commit directly from Git, so the checkout's current branch and working files do not affect the replay.
+Run from a trusted checkout of this repository with trusted Cargo and Git installations and Python 3.10 or later. The source checkout needs commit a366acd943e77d300cd65933979362fa67f232a1 from synth-data-engineering PR #1. The checker reads that commit directly from Git, so the checkout's current branch and working files do not affect the replay.
 
 ~~~sh
 cargo test --locked
@@ -30,7 +30,7 @@ The checker compares two byte-for-byte Rust runs for each seed, 42 and 314159, a
 
 The `curate-v1` Rust subcommand reads a clean Factory SFT view as JSON and adds one reasoning key with a synthetic placeholder value. Seed 42 adds `thought` and seed 43 adds `internal_reasoning`. The output contains the view fields and the injected field. The separate Python checker prints only the source record ID, seed, and findings from Factory's existing `views.view_findings` gate.
 
-Run the check with Linux or WSL and CPython 3.15. Use a clean Factory checkout at [`db679c2`](https://github.com/rmems/synthetic-factory/tree/db679c2785958aefe85ecf2042da043cf78a9253) with the original LF bytes. Pass paths to that checkout and the built injector.
+Run the check with Linux or WSL and CPython 3.15. Use a clean Factory checkout at [`db679c2`](https://github.com/rmems/synthetic-factory/tree/db679c2785958aefe85ecf2042da043cf78a9253) with the original LF bytes. Pass paths to a trusted local Factory checkout and the injector you built below. The checker imports Factory Python code and executes the injector under your user account.
 
 ~~~sh
 cargo build --locked

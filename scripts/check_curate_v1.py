@@ -13,7 +13,7 @@ RECORD_ID = "pfr-7d4f596598e144d5da999d58015279b84e3889dad99028b611407f4fee20adf
 
 
 def verify_checkout(factory):
-    git = ["git", "-C", factory]
+    git = ["git", "--no-replace-objects", "-c", "core.fsmonitor=false", "-C", factory]
     revision = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
     dirty = subprocess.check_output([*git, "status", "--porcelain"])
     if revision != FACTORY_REVISION or dirty:

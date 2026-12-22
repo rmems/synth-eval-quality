@@ -19,7 +19,14 @@ ANSWER_KEY = {
 
 def source_file(checkout, seed, name):
     data = subprocess.check_output(
-        ["git", "-C", checkout, "show", f"{SOURCE}:fixtures/seed-{seed}/{name}.json"]
+        [
+            "git",
+            "--no-replace-objects",
+            "-C",
+            checkout,
+            "show",
+            f"{SOURCE}:fixtures/seed-{seed}/{name}.json",
+        ]
     )
     return json.loads(data)
 
