@@ -48,17 +48,8 @@ def check(factory, injector):
         raise ValueError(f"clean view has Factory findings: {clean_findings}")
     yield {"record_id": RECORD_ID, "seed": None, "findings": clean_findings}
 
-    payload = json.dumps(clean).encode()
     for seed, key in [(42, "thought"), (43, "internal_reasoning")]:
-        command = [injector, "curate-v1", str(seed)]
-        first = subprocess.check_output(command, input=payload)
-        second = subprocess.check_output(command, input=payload)
-        if first != second:
-            raise ValueError(f"seed {seed} produced different candidate bytes")
-        altered = json.loads(first)
-        if altered != {**clean, key: "synthetic placeholder"}:
-            raise ValueError(f"seed {seed}: expected exactly one synthetic {key} field")
-
+        altered = reproduce_view(injector, clean, seed, key)
         findings = views.view_findings(record, altered)
         expected = [
             vocabulary.LEAK_VIEW_EXTRA_KEYS,
@@ -69,6 +60,18 @@ def check(factory, injector):
                 f"seed {seed}: Factory returned {findings}, expected {expected}"
             )
         yield {"record_id": RECORD_ID, "seed": seed, "findings": findings}
+
+
+def reproduce_view(injector, clean, seed, key):
+    payload = json.dumps(clean).encode()
+    command = [injector, "curate-v1", str(seed)]
+    first, second = (subprocess.check_output(command, input=payload) for _ in range(2))
+    if first != second:
+        raise ValueError(f"seed {seed} produced different candidate bytes")
+    altered = json.loads(first)
+    if altered != {**clean, key: "synthetic placeholder"}:
+        raise ValueError(f"seed {seed}: expected exactly one synthetic {key} field")
+    return altered
 
 
 def main():

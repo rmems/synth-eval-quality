@@ -4,11 +4,15 @@ use std::io::{Read, Write};
 
 /// Insert one synthetic reasoning key into a clean Factory SFT view.
 fn inject(mut view: Map<String, Value>, seed: u64) -> Result<Map<String, Value>, &'static str> {
-    if view.len() != 2
-        || !matches!(view.get("prompt"), Some(Value::String(_)))
-        || !matches!(view.get("completion"), Some(Value::String(_)))
-    {
-        return Err("expected a clean Factory SFT view with string prompt and completion");
+    const CLEAN_VIEW_ERROR: &str =
+        "expected a clean Factory SFT view with string prompt and completion";
+    if view.len() != 2 {
+        return Err(CLEAN_VIEW_ERROR);
+    }
+    for field in ["prompt", "completion"] {
+        if view.get(field).and_then(Value::as_str).is_none() {
+            return Err(CLEAN_VIEW_ERROR);
+        }
     }
 
     let key = ["thought", "internal_reasoning"][(seed % 2) as usize];

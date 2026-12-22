@@ -42,24 +42,19 @@ def check_mutation(case_id, name, baseline, rows):
     actual = Counter(rows)
     removed = list((expected - actual).elements())
     added = list((actual - expected).elements())
-    if name == "baseline":
-        valid = rows == baseline
-    elif name == "swapped-counts":
-        valid = len(removed) == 2 and Counter(added) == Counter(
-            [(removed[0][0], removed[1][1]), (removed[1][0], removed[0][1])]
-        )
-    elif name == "duplicate-replacement":
-        valid = (
-            len(removed) == len(added) == 1
-            and removed[0][1] == added[0][1] == 0
-            and expected[added[0]] == 1
-        )
-    elif name == "missing-customer":
-        valid = len(removed) == 1 and removed[0][1] == 0 and not added
-    elif name == "valid-permutation":
-        valid = not (removed or added) and rows != baseline
-    else:
-        raise ValueError(f"unknown mutation {name}")
+    match name, removed, added:
+        case "baseline", [], []:
+            valid = rows == baseline
+        case "swapped-counts", [(first, old_count), (second, new_count)], [_, _]:
+            valid = Counter(added) == Counter([(first, new_count), (second, old_count)])
+        case "duplicate-replacement", [(_, 0)], [(_, 0) as duplicate]:
+            valid = expected[duplicate] == 1
+        case "missing-customer", [(_, 0)], []:
+            valid = True
+        case "valid-permutation", [], []:
+            valid = rows != baseline
+        case _:
+            valid = False
     require(valid, f"{case_id}: rows do not match {name}")
 
 
@@ -75,6 +70,17 @@ def evaluate(checkout, seed):
         "pinned replay disagrees with input rows",
     )
 
+    cases = produce_cases(seed, baseline)
+    results = [
+        result
+        for case_id, (name, answer) in zip(cases, ANSWER_KEY.items(), strict=True)
+        for result in grade_case(case_id, name, answer, expected, cases[case_id])
+    ]
+    check_findings(results)
+    return results
+
+
+def produce_cases(seed, baseline):
     command = ["cargo", "run", "--locked", "--quiet", "--", str(seed)]
     rows_tsv = "".join(
         f"{customer}\t{count}\n" for customer, count in baseline
@@ -95,32 +101,32 @@ def evaluate(checkout, seed):
         f"fixture IDs: missing {missing}, unexpected {unexpected}",
     )
 
-    results = []
-    for case_id, (name, answer) in zip(ids, ANSWER_KEY.items(), strict=True):
-        rows = cases[case_id]
-        check_mutation(case_id, name, expected, rows)
-        decisions = {
-            "complete-pairs": Counter(rows) == Counter(expected),
-            "total-only": sum(n for _, n in rows) == sum(n for _, n in expected),
-            "row-count-only": len(rows) == len(expected),
-            "order-sensitive": rows == expected,
+    return {case_id: cases[case_id] for case_id in ids}
+
+
+def grade_case(case_id, name, answer, expected, rows):
+    check_mutation(case_id, name, expected, rows)
+    decisions = {
+        "complete-pairs": Counter(rows) == Counter(expected),
+        "total-only": sum(n for _, n in rows) == sum(n for _, n in expected),
+        "row-count-only": len(rows) == len(expected),
+        "order-sensitive": rows == expected,
+    }
+    require(
+        decisions["complete-pairs"] == answer, f"answer key disagrees for {case_id}"
+    )
+    for grader, accepted in decisions.items():
+        outcome = {(True, False): "false-accept", (False, True): "false-reject"}
+        yield {
+            "id": case_id,
+            "case": name,
+            "grader": grader,
+            "accepted": accepted,
+            "outcome": outcome.get((accepted, answer), "agreement"),
         }
-        require(
-            decisions["complete-pairs"] == answer, f"answer key disagrees for {case_id}"
-        )
-        for grader, accepted in decisions.items():
-            outcome = "agreement"
-            if accepted != answer:
-                outcome = "false-accept" if accepted else "false-reject"
-            results.append(
-                {
-                    "id": case_id,
-                    "case": name,
-                    "grader": grader,
-                    "accepted": accepted,
-                    "outcome": outcome,
-                }
-            )
+
+
+def check_findings(results):
     expected_findings = {
         ("total-only", "swapped-counts", "false-accept"),
         ("total-only", "duplicate-replacement", "false-accept"),
@@ -135,7 +141,6 @@ def evaluate(checkout, seed):
         if row["outcome"] != "agreement"
     }
     require(findings == expected_findings, f"unexpected grader findings: {findings}")
-    return results
 
 
 def main():
