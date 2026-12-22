@@ -60,9 +60,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 }
 
-fn run_sql(seed: u64) -> Result<(), Box<dyn Error>> {
+fn read_sql_rows(input: impl BufRead) -> Result<Vec<Row>, Box<dyn Error>> {
     let mut rows = Vec::new();
-    for line in io::stdin().lock().lines().take(SQL_ROW_LIMIT + 1) {
+    for line in input.lines().take(SQL_ROW_LIMIT + 1) {
         let line = line?;
         let (customer, count) = line.split_once('\t').ok_or("expected two TSV columns")?;
         rows.push(Row {
@@ -80,6 +80,11 @@ fn run_sql(seed: u64) -> Result<(), Box<dyn Error>> {
     {
         return Err("baseline contains duplicate customer IDs".into());
     }
+    Ok(rows)
+}
+
+fn run_sql(seed: u64) -> Result<(), Box<dyn Error>> {
+    let rows = read_sql_rows(io::stdin().lock())?;
     let cases =
         counterexamples(&rows, seed).ok_or("need unequal counts and two zero-count customers")?;
     let mut output = io::BufWriter::new(io::stdout().lock());
