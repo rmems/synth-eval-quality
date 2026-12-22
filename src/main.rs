@@ -10,15 +10,21 @@ struct Row {
 }
 
 fn counterexamples(rows: &[Row], seed: u64) -> Option<[Vec<Row>; 5]> {
-    let swaps: Vec<_> = (0..rows.len())
-        .flat_map(|i| (i + 1..rows.len()).map(move |j| (i, j)))
-        .filter(|&(i, j)| rows[i].count != rows[j].count)
-        .collect();
     let zeroes: Vec<_> = (0..rows.len()).filter(|&i| rows[i].count == 0).collect();
-    if swaps.is_empty() || zeroes.len() < 2 {
+    if zeroes.len() < 2 {
         return None;
     }
-    let (i, j) = swaps[(seed % swaps.len() as u64) as usize];
+    // Keep the original pair order so existing seeds still choose the same swap.
+    let swaps = || {
+        (0..rows.len())
+            .flat_map(|i| (i + 1..rows.len()).map(move |j| (i, j)))
+            .filter(|&(i, j)| rows[i].count != rows[j].count)
+    };
+    let swap_count = swaps().count();
+    if swap_count == 0 {
+        return None;
+    }
+    let (i, j) = swaps().nth((seed % swap_count as u64) as usize)?;
     let mut swapped = rows.to_vec();
     swapped[i].count = rows[j].count;
     swapped[j].count = rows[i].count;
