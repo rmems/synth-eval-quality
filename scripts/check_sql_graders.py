@@ -73,8 +73,8 @@ def evaluate(checkout, seed):
     cases = produce_cases(seed, baseline)
     results = [
         result
-        for case_id, (name, answer) in zip(cases, ANSWER_KEY.items(), strict=True)
-        for result in grade_case(case_id, name, answer, expected, cases[case_id])
+        for case_id, name in zip(cases, ANSWER_KEY, strict=True)
+        for result in grade_case(case_id, name, expected, cases[case_id])
     ]
     check_findings(results)
     return results
@@ -104,7 +104,8 @@ def produce_cases(seed, baseline):
     return {case_id: cases[case_id] for case_id in ids}
 
 
-def grade_case(case_id, name, answer, expected, rows):
+def grade_case(case_id, name, expected, rows):
+    answer = ANSWER_KEY[name]
     check_mutation(case_id, name, expected, rows)
     decisions = {
         "complete-pairs": Counter(rows) == Counter(expected),

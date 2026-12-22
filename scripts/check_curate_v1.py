@@ -21,17 +21,9 @@ def check(factory, injector):
 
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(factory))
-    from pipelines.code_repair import generate, views, vocabulary
-    from pipelines.oracle_grounded import distill_contract
+    from pipelines.code_repair import views, vocabulary
 
-    with tempfile.TemporaryDirectory(prefix="curate-v1-") as tmp:
-        run = Path(tmp) / "run"
-        request = generate.RunRequest(
-            factory / CATALOG_PATH, run, 20260908, 3, "2026-09-08T00:00:00.000Z"
-        )
-        generate.run(request)
-        records = distill_contract.read_jsonl(run / generate.CANDIDATES_FILENAME)
-        (record,) = [record for _, record in records if record["id"] == RECORD_ID]
+    record = generate_record(factory)
 
     result = record["result"]
     if (
@@ -60,6 +52,21 @@ def check(factory, injector):
                 f"seed {seed}: Factory returned {findings}, expected {expected}"
             )
         yield {"record_id": RECORD_ID, "seed": seed, "findings": findings}
+
+
+def generate_record(factory):
+    from pipelines.code_repair import generate
+    from pipelines.oracle_grounded import distill_contract
+
+    with tempfile.TemporaryDirectory(prefix="curate-v1-") as tmp:
+        run = Path(tmp) / "run"
+        request = generate.RunRequest(
+            factory / CATALOG_PATH, run, 20260908, 3, "2026-09-08T00:00:00.000Z"
+        )
+        generate.run(request)
+        records = distill_contract.read_jsonl(run / generate.CANDIDATES_FILENAME)
+        (record,) = [record for _, record in records if record["id"] == RECORD_ID]
+        return record
 
 
 def reproduce_view(injector, clean, seed, key):
