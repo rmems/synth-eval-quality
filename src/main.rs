@@ -1,6 +1,8 @@
 use std::error::Error;
 use std::io::{self, BufRead, Write};
 
+mod curate_v1;
+
 #[derive(Clone, Copy)]
 struct Row {
     customer: u64,
@@ -34,10 +36,23 @@ fn counterexamples(rows: &[Row], seed: u64) -> Option<[Vec<Row>; 5]> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let seed: u64 = std::env::args()
-        .nth(1)
-        .ok_or("usage: synth-eval-quality SEED")?
-        .parse()?;
+    let mut args = std::env::args().skip(1);
+    match args.next().as_deref() {
+        Some("curate-v1") => {
+            let seed = args
+                .next()
+                .ok_or("usage: synth-eval-quality curate-v1 SEED")?;
+            if args.next().is_some() {
+                return Err("usage: synth-eval-quality curate-v1 SEED".into());
+            }
+            curate_v1::run(seed.parse()?, io::stdin().lock(), io::stdout().lock())
+        }
+        Some(seed) => run_sql(seed.parse()?),
+        None => Err("usage: synth-eval-quality SEED | curate-v1 SEED".into()),
+    }
+}
+
+fn run_sql(seed: u64) -> Result<(), Box<dyn Error>> {
     let mut rows = Vec::new();
     for line in io::stdin().lock().lines() {
         let line = line?;
@@ -73,15 +88,35 @@ mod tests {
 
     #[test]
     fn mutations_isolate_grader_shortcuts() {
-        let rows = [0, 0, 5, 2].map(|count| Row { customer: 0, count });
-        let rows = std::array::from_fn::<_, 4, _>(|i| Row {
-            customer: i as u64 + 1,
-            ..rows[i]
-        });
+        let baseline = [(1, 0), (2, 0), (3, 5), (4, 2)];
+        let rows = baseline.map(|(customer, count)| Row { customer, count });
         let cases = counterexamples(&rows, 42).unwrap();
-        assert_eq!(cases.each_ref().map(Vec::len), [4, 4, 4, 3, 4]);
-        for rows in cases {
-            assert_eq!(rows.iter().map(|row| row.count).sum::<u64>(), 7);
+        let pairs = cases.map(|rows| {
+            rows.into_iter()
+                .map(|row| (row.customer, row.count))
+                .collect::<Vec<_>>()
+        });
+
+        assert_eq!(pairs[0], baseline);
+        assert_eq!(pairs[1], [(1, 0), (2, 5), (3, 0), (4, 2)]);
+        assert_eq!(pairs[2], [(1, 0), (1, 0), (3, 5), (4, 2)]);
+        assert_eq!(pairs[3], [(2, 0), (3, 5), (4, 2)]);
+        assert_ne!(pairs[4], baseline);
+        let mut sorted = pairs[4].clone();
+        sorted.sort_unstable();
+        assert_eq!(sorted, baseline);
+
+        // Omitting a zero-count customer preserves the total for either choice.
+        let other_missing = &counterexamples(&rows, 43).unwrap()[3];
+        assert_eq!(
+            other_missing
+                .iter()
+                .map(|row| (row.customer, row.count))
+                .collect::<Vec<_>>(),
+            [(1, 0), (3, 5), (4, 2)]
+        );
+        for rows in &pairs {
+            assert_eq!(rows.iter().map(|(_, count)| count).sum::<u64>(), 7);
         }
     }
 
