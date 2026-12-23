@@ -36,7 +36,7 @@ python scripts/compare_sqlite_graders.py ../synth-data-engineering --teacher-out
 
 Two offline runs matched byte for byte for the normalized grader evidence and the 20 simulated teacher records. Each run recorded **8 passing, 16 rejected, and 0 unverified** across seeds 42 and 314159 and SQLite snapshots 3.46.0 and 3.54.1. The counts cover five proposed results and one altered customer-key binding per version and seed. Each version yielded six faulty-grader disagreements per seed. Complete-pair grading agreed with the independent reference on every case and rejected the altered key bindings. Grader decisions matched across the versions.
 
-The teacher JSONL contains only the task inputs and proposed rows. The comparison JSON holds provenance, digests, and verdicts separately. Keep the entire `sqlite-completed-orders-v1` public-development family out of scored evaluation.
+The teacher JSONL contains only the task inputs and proposed rows. The comparison JSON holds provenance, digests, and verdicts separately. For each verified seed, the verifier digest covers the full seed entry with only the verifier digest field omitted. Keep the entire `sqlite-completed-orders-v1` public-development family out of scored evaluation.
 
 ## First curate-v1 defect
 
