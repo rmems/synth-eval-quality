@@ -175,6 +175,18 @@ def tally(baselines):
     return dict(counts)
 
 
+def comparable_decisions(result):
+    binding = result["altered_key_binding"]
+    altered = [
+        {"case": binding["variant"], "grader": grader, "accepted": binding[key]}
+        for grader, key in (
+            ("complete-pairs", "complete_pairs_accepted"),
+            ("total-only", "total_only_accepted"),
+        )
+    ]
+    return result["decisions"] + altered
+
+
 def compare_seed(historical, current, snapshots_equal):
     if historical["status"] != "verified" or current["status"] != "verified":
         return {"status": "unverified"}
@@ -183,7 +195,7 @@ def compare_seed(historical, current, snapshots_equal):
         "snapshot_equal_excluding_sqlite_version": snapshots_equal,
         "changed_decisions": [
             {"historical": before, "current": after}
-            for before, after in zip(historical["decisions"], current["decisions"], strict=True)
+            for before, after in zip(comparable_decisions(historical), comparable_decisions(current), strict=True)
             if before != after
         ],
     }
