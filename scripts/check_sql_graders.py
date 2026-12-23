@@ -87,8 +87,11 @@ def evaluate(checkout, seed):
     return results
 
 
-def produce_cases(seed, baseline):
-    command = ["cargo", "run", "--locked", "--quiet", "--", str(seed)]
+def produce_cases(seed, baseline, *, offline=False):
+    command = ["cargo", "run", "--locked", "--quiet"]
+    if offline:
+        command.append("--offline")
+    command.extend(("--", str(seed)))
     rows_tsv = "".join(
         f"{customer}\t{count}\n" for customer, count in baseline
     ).encode()

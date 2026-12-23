@@ -26,6 +26,18 @@ python scripts/check_sql_graders.py ../synth-data-engineering
 
 The checker compares two byte-for-byte Rust runs for each seed, 42 and 314159, and emits JSON Lines with each grader decision. It checks the saved repaired rows from the SQLite 3.46.0 replay against the independent Python reference. For instructions to regenerate the original SQLite evidence, see the [pinned producer](https://github.com/rmems/synth-data-engineering/tree/a366acd943e77d300cd65933979362fa67f232a1).
 
+### Offline SQLite version comparison
+
+Run from this repository root with the sibling `synth-data-engineering` checkout, Python 3.10 or later, Git, and the locked Rust dependencies already cached. [The pin file](scripts/sqlite-grader-pins.json) records both source revisions and the SHA-256 digests for the candidate and replay snapshots. The comparison reads those Git snapshots locally and runs the Rust case generator with Cargo offline. Missing snapshots are reported as unverified, and digest or metadata mismatches fail the check.
+
+~~~sh
+python scripts/compare_sqlite_graders.py ../synth-data-engineering --teacher-output rm-2857-simulated-teacher-records.jsonl > rm-2857-grader-comparison.json
+~~~
+
+Two offline runs matched byte for byte for the normalized grader evidence and the 20 simulated teacher records. Each run recorded **8 passing, 16 rejected, and 0 unverified** across seeds 42 and 314159 and SQLite snapshots 3.46.0 and 3.54.1. The counts cover five proposed results and one altered customer-key binding per version and seed. Each version yielded six faulty-grader disagreements per seed. Complete-pair grading agreed with the independent reference on every case and rejected the altered key bindings. Grader decisions matched across the versions.
+
+The teacher JSONL contains only the task inputs and proposed rows. The comparison JSON holds provenance, digests, and verdicts separately. Keep the entire `sqlite-completed-orders-v1` public-development family out of scored evaluation.
+
 ## First curate-v1 defect
 
 The `curate-v1` Rust subcommand reads a clean Factory SFT view as JSON and adds one reasoning key with a synthetic placeholder value. Seed 42 adds `thought` and seed 43 adds `internal_reasoning`. The output contains the view fields and the injected field. The separate Python checker prints only the source record ID, seed, and findings from Factory's existing `views.view_findings` gate.
