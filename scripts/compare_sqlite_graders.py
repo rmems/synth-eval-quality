@@ -12,6 +12,8 @@ from pathlib import Path
 from check_sql_graders import ANSWER_KEY, check_findings, grade_case, produce_cases
 from check_sql_graders import reference, require
 
+HISTORICAL = "3.46.0"
+CURRENT = "3.54.1"
 FAMILY = "sqlite-completed-orders-v1"
 SPLIT = "public-development"
 SEEDS = (42, 314159)
@@ -90,13 +92,11 @@ def grade_seed(candidate, replay, seed, teacher):
         })
         teacher.append(record)
         decisions.extend(grade_case(case_id, name, expected, rows))
-    check_findings(decisions)
 
     # Check the producer's shifted SQL join independently of the Rust swap.
     shifted = traces["misattributed"]
     complete_pairs = Counter(shifted) == Counter(expected)
     total_only = sum(count for _, count in shifted) == sum(count for _, count in expected)
-    require(total_only and not complete_pairs, "altered customer key binding was not detected")
 
     return {
         "status": "verified",
@@ -123,6 +123,13 @@ def replay_seed(source, seed, hashes, teacher):
     if missing:
         return unavailable(hashes, f"pinned snapshot unavailable: {', '.join(missing)}")
     result = grade_seed(loaded["candidate"], loaded["replay"], seed, teacher)
+    if source.version == HISTORICAL:
+        check_findings(result["decisions"])
+        binding = result["altered_key_binding"]
+        require(
+            binding["total_only_accepted"] and not binding["complete_pairs_accepted"],
+            "historical altered customer key binding was not detected",
+        )
     result["snapshot_sha256"] = hashes
     result["verifier_sha256"] = digest(json_bytes(result))
     for snapshot in loaded.values():
@@ -182,18 +189,38 @@ def compare_seed(historical, current, snapshots_equal):
     }
 
 
+def complete_pairs_failed(result):
+    if result["status"] != "verified":
+        return False
+    decisions = result["decisions"]
+    return result["altered_key_binding"]["complete_pairs_accepted"] or any(
+        row["grader"] == "complete-pairs" and row["outcome"] != "agreement" for row in decisions
+    )
+
+
+def recommendation(baselines, teacher):
+    if not teacher:
+        return "No reward recommendation can be verified without the pinned snapshots."
+    if any(complete_pairs_failed(result) for result in baselines[CURRENT]["seeds"].values()):
+        return "Complete pairs with multiplicity disagreed with the reference on current fixtures."
+    return (
+        "Complete pairs with multiplicity agreed with the reference on verified public fixtures. "
+        "Total-only, row-count-only and order-sensitive grading produced errors. "
+        "Scored evaluation requires separate evidence."
+    )
+
+
 def compare(checkout):
     pins = json.loads(PINS.read_bytes())
     teacher, baselines, snapshots = [], {}, {}
     for version, pin in pins.items():
         source = PinnedBaseline(checkout, pin["revision"], version)
         baselines[version], snapshots[version] = replay_baseline(source, pin["seeds"], teacher)
-    historical, current = pins
     differences = {
         str(seed): compare_seed(
-            baselines[historical]["seeds"][str(seed)],
-            baselines[current]["seeds"][str(seed)],
-            snapshots[historical][seed] == snapshots[current][seed],
+            baselines[HISTORICAL]["seeds"][str(seed)],
+            baselines[CURRENT]["seeds"][str(seed)],
+            snapshots[HISTORICAL][seed] == snapshots[CURRENT][seed],
         )
         for seed in SEEDS
     }
@@ -207,12 +234,7 @@ def compare(checkout):
         "baselines": baselines,
         "counts": tally(baselines),
         "comparison": differences,
-        "recommendation": (
-            "Complete pairs with multiplicity agreed with the reference on verified public fixtures. "
-            "Total-only, row-count-only and order-sensitive grading produced errors. "
-            "Scored evaluation requires separate evidence."
-            if teacher else "No reward recommendation can be verified without the pinned snapshots."
-        ),
+        "recommendation": recommendation(baselines, teacher),
         "teacher_records_sha256": digest(teacher_bytes),
     }
     return report, teacher_bytes

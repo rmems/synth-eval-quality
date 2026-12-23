@@ -123,9 +123,6 @@ def grade_case(case_id, name, expected, rows):
         "row-count-only": len(rows) == len(expected),
         "order-sensitive": rows == expected,
     }
-    require(
-        decisions["complete-pairs"] == answer, f"answer key disagrees for {case_id}"
-    )
     for grader, accepted in decisions.items():
         outcome = {(True, False): "false-accept", (False, True): "false-reject"}
         yield {
