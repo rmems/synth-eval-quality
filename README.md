@@ -31,10 +31,12 @@ The checker compares two byte-for-byte Rust runs for each seed, 42 and 314159, a
 Run from this repository root with the sibling `synth-data-engineering` checkout, Python 3.10 or later, Git, and the locked Rust dependencies already cached. [The pin file](scripts/sqlite-grader-pins.json) records both source revisions and the SHA-256 digests for the candidate and replay snapshots. The comparison reads those Git snapshots locally and runs the Rust case generator with Cargo offline. Missing snapshots are reported as unverified, and digest or metadata mismatches fail the check.
 
 ~~~sh
-python scripts/compare_sqlite_graders.py ../synth-data-engineering --teacher-output rm-2857-simulated-teacher-records.jsonl > rm-2857-grader-comparison.json
+mkdir rm-2857-run-01 && python scripts/compare_sqlite_graders.py ../synth-data-engineering --teacher-output rm-2857-run-01/teacher.jsonl > rm-2857-run-01/comparison.json
 ~~~
 
 Two offline runs matched byte for byte for the normalized grader evidence and the 20 simulated teacher records. Each run recorded **8 passing, 16 rejected, and 0 unverified** across seeds 42 and 314159 and SQLite snapshots 3.46.0 and 3.54.1. The counts cover five proposed results and one altered customer-key binding per version and seed. Each version yielded six faulty-grader disagreements per seed. Complete-pair grading agreed with the independent reference on every case and rejected the altered key bindings. Grader decisions matched across the versions.
+
+Use a new directory for each run. The command stops if the directory already exists, preserving any earlier pair. After a successful exit, check that the SHA-256 of the teacher JSONL matches `teacher_records_sha256` in the comparison JSON before using the pair. Treat the contents of an interrupted run as incomplete.
 
 The teacher JSONL contains only the task inputs and proposed rows. The comparison JSON holds provenance, digests, and verdicts separately. For each verified seed, the verifier digest covers the full seed entry with only the verifier digest field omitted. Keep the entire `sqlite-completed-orders-v1` public-development family out of scored evaluation.
 

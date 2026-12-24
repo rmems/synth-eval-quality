@@ -213,8 +213,14 @@ def complete_pairs_failed(result):
 def recommendation(baselines, teacher):
     if not teacher:
         return "No reward recommendation can be verified without the pinned snapshots."
-    if any(complete_pairs_failed(result) for result in baselines[CURRENT]["seeds"].values()):
+    current = baselines[CURRENT]["seeds"].values()
+    if any(complete_pairs_failed(result) for result in current):
         return "Complete pairs with multiplicity disagreed with the reference on current fixtures."
+    verified = sum(result["status"] == "verified" for result in current)
+    if verified == 0:
+        return "Only historical fixtures were verified. The current reward remains unverified."
+    if verified < len(SEEDS):
+        return "Current fixture verification is incomplete. The current reward remains unverified."
     return (
         "Complete pairs with multiplicity agreed with the reference on verified public fixtures. "
         "Total-only, row-count-only and order-sensitive grading produced errors. "
