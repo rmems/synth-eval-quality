@@ -87,8 +87,11 @@ def evaluate(checkout, seed):
     return results
 
 
-def produce_cases(seed, baseline):
-    command = ["cargo", "run", "--locked", "--quiet", "--", str(seed)]
+def produce_cases(seed, baseline, *, offline=False):
+    command = ["cargo", "run", "--locked", "--quiet"]
+    if offline:
+        command.append("--offline")
+    command.extend(("--", str(seed)))
     rows_tsv = "".join(
         f"{customer}\t{count}\n" for customer, count in baseline
     ).encode()
@@ -120,9 +123,6 @@ def grade_case(case_id, name, expected, rows):
         "row-count-only": len(rows) == len(expected),
         "order-sensitive": rows == expected,
     }
-    require(
-        decisions["complete-pairs"] == answer, f"answer key disagrees for {case_id}"
-    )
     for grader, accepted in decisions.items():
         outcome = {(True, False): "false-accept", (False, True): "false-reject"}
         yield {

@@ -1,0 +1,28 @@
+{
+  "3.46.0": {
+    "revision": "a366acd943e77d300cd65933979362fa67f232a1",
+    "seeds": {
+      "42": {
+        "candidate": "fe35c3928be5e8922ef791138c6d5a2755c6cf71a7e565fe71ceb9ca14fde104",
+        "replay": "f95a1c9ed47dd72fc755c02af5b59bc60fd25ddd8cd24c09500f4e7cd0527d59"
+      },
+      "314159": {
+        "candidate": "4a735524cea43d521d01a975b1a8940cd72802d32f7eb1309c6e474d75b1d124",
+        "replay": "a0f4aa6b484f01dfccc3657e4a77818761f2762a25602a62c81e73917eaf7350"
+      }
+    }
+  },
+  "3.54.1": {
+    "revision": "0679786ed1df108c050e96a132c12ebf52c72e02",
+    "seeds": {
+      "42": {
+        "candidate": "d964484a7d326ac4f3fa6333d0d810bdb8cfdb8d8cbfa37352fe331754dbd266",
+        "replay": "c690a13b3b7fc947a58f2cc0560bff254d86aee07744b6a5fc0013768a25a890"
+      },
+      "314159": {
+        "candidate": "902b8ac7073d35b3f9bcaa4f538b967ecbc38d8f62ddaf57c91464e444a7a06c",
+        "replay": "65bf54d30cc0e1730e3dd4f7804afd82ffc080f0834b9b77dc9bae88d898b28f"
+      }
+    }
+  }
+}
